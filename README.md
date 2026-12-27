@@ -6,7 +6,7 @@ Code for the internship report on R&D and Tobin's Q in listed life science firms
 
 | File | What it does |
 |---|---|
-| `replication.do` | Builds the sample from Compustat Global and runs every table in the paper |
+| `Do-file.do` | Builds the sample from Compustat Global and runs every table in the paper |
 | `figures.py` | Draws Figures 1 to 4 from the CSV files the do-file saves |
 | `fx_rates.csv` | ECB annual average exchange rates (units of each currency per euro), used to convert prices and assets to euros |
 
@@ -24,7 +24,7 @@ The sample is listed firms incorporated in an EU27 country with a life science S
 ## How to run it
 
 1. Install `winsor2` once: `ssc install winsor2`.
-2. Set `global path` at the top of `replication.do` to the folder with the data.
+2. Set `global path` at the top of `Do-file.do` to the folder with the data.
 3. Run the do-file from top to bottom (Stata 16 or newer). The output goes to `replication_log.txt` in the folder `output`.
 4. Draw the figures: `python figures.py path/to/output` (needs `pandas` and `matplotlib`).
 
