@@ -14,8 +14,8 @@
 *   1. Sample and variables          Table A1, Part 1
 *   2. Descriptive statistics        Tables 1, A1 Part 2, A3, A4; Figure 1
 *   3. H1: R&D and Tobin's Q         Tables 2, B1, B2, B3; Figure 2
-*   4. H2: Denmark and Belgium       Tables 3, C1, C2; Figure 3
-*   5. H3: market concentration      Tables 4, D1, D2; Figure 4
+*   4. H2: Denmark and Belgium       Tables 3, C1, C2; Figure 3 and Table C2, Part 4
+*   5. H3: market concentration      Tables 4, D1; Figure 4
 *   6. Robustness                    Tables E1, E2, E3
 *   7. Cluster bootstrap             bootstrap p-values in Tables 2, 3, B1, B3, C1, E3
 *
@@ -202,7 +202,6 @@ foreach h in sales mv at tg emp {
     drop total share_sq
 }
 bysort fic year: egen n_firms = count(sale_eur)            // firms behind the sales HHI
-bysort fic year: egen n_emp   = count(emp_pos)             // firms reporting employees
 bysort fic year: gen byte first_cy = _n == 1               // one row per country-year
 
 
@@ -278,18 +277,7 @@ pwcorr tobinq rd size_eur roa cash_holdings capex_intensity hhi_sales, star(0.05
 
 
 *------------------------------------------------------------------------------
-* 2.4 Table A3, Part 3: distribution of the HHIs over the firm-years
-*------------------------------------------------------------------------------
-tabstat hhi_sales hhi_mv hhi_at hhi_tg hhi_emp, ///
-    stat(n mean sd min p1 p5 p10 p25 p50 p75 p90 p95 p99 max) columns(statistics) format(%9.3f)
-foreach h in sales mv at tg emp {
-    egen band_`h' = cut(hhi_`h'), at(0 0.3 0.6 0.9 2)
-    tab band_`h'
-}
-
-
-*------------------------------------------------------------------------------
-* 2.5 Table A3, Part 5: correlations of the HHIs, over firm-years and country-years
+* 2.4 Table A3, Part 3: correlations of the HHIs, over firm-years and country-years
 *------------------------------------------------------------------------------
 corr hhi_sales hhi_mv hhi_at hhi_tg
 corr hhi_emp hhi_sales hhi_mv hhi_at hhi_tg
@@ -302,14 +290,29 @@ restore
 
 
 *------------------------------------------------------------------------------
-* 2.6 Table A3, Part 4: HHIs by country (averages over the country-years)
+* 2.5 Table A3, Part 4: distribution of the HHIs over the firm-years
+*------------------------------------------------------------------------------
+tabstat hhi_sales hhi_mv hhi_at hhi_tg hhi_emp, stat(n mean p50 min max) columns(statistics) format(%9.3f)
+foreach h in sales mv at tg emp {
+    egen band_`h' = cut(hhi_`h'), at(0 0.3 0.6 0.9 2)
+    tab band_`h'                                           // shares below 0.3, 0.3 to 0.6, 0.6 to 0.9, 0.9 or above
+}
+
+
+*------------------------------------------------------------------------------
+* 2.6 Table A3, Parts 5 and 6: HHIs by country, and country-years with an HHI of one
 *------------------------------------------------------------------------------
 preserve
 gen byte one = 1
-collapse (sum) firmyears = one (mean) n_firms hhi_sales hhi_mv hhi_at hhi_tg hhi_emp, by(fic year)
-gen byte hhi_one = hhi_sales == 1
-collapse (sum) firmyears hhi_one (count) country_years = year ///
-    (mean) n_firms hhi_sales hhi_mv hhi_at hhi_tg hhi_emp, by(fic)
+collapse (sum) firmyears = one (mean) hhi_sales hhi_mv hhi_at hhi_tg hhi_emp, by(fic year)
+foreach h in sales mv at tg emp {
+    gen byte one_`h' = hhi_`h' == 1 if !missing(hhi_`h')   // a single firm has a positive value
+}
+* Part 6: country-years with an HHI of one
+tabstat one_sales one_mv one_at one_tg one_emp, by(fic) stat(sum) nototal
+tabstat one_sales one_mv one_at one_tg one_emp, stat(sum)
+* Part 5: mean HHIs over the country-years
+collapse (sum) firmyears (count) country_years = year (mean) hhi_sales hhi_mv hhi_at hhi_tg hhi_emp, by(fic)
 gsort -firmyears
 list, noobs
 restore
@@ -661,8 +664,20 @@ export delimited using "$out/fig3_group_means.csv", replace
 restore
 
 
+*------------------------------------------------------------------------------
+* 4.8 Table C2, Part 4: mean Tobin's Q and R&D intensity by country (figure)
+*------------------------------------------------------------------------------
+preserve
+keep if reg_samp
+collapse (mean) mean_q = tobinq mean_rd = rd (median) median_q = tobinq (count) firmyears = tobinq, by(fic)
+gsort -firmyears
+list, noobs
+export delimited using "$out/fig_c2_country.csv", replace
+restore
+
+
 *==============================================================================
-* 5. H3: MARKET CONCENTRATION (TABLES 4, D1, D2; FIGURE 4)
+* 5. H3: MARKET CONCENTRATION (TABLES 4, D1; FIGURE 4)
 *==============================================================================
 
 use "$out/analysis.dta", clear
@@ -769,19 +784,7 @@ foreach h in mv at tg emp {
 
 
 *------------------------------------------------------------------------------
-* 5.7 Table D1, Part 3: coverage of the HHI of employees
-*------------------------------------------------------------------------------
-gen byte reports_emp = emp > 0 & !missing(emp)
-tab country_group reports_emp if reg_samp, row
-count if first_cy
-count if first_cy & !missing(hhi_emp)
-count if first_cy & !missing(hhi_emp) & n_emp == 1
-count if first_cy & !missing(hhi_emp) & n_emp <= 2
-tabstat n_emp if first_cy & !missing(hhi_emp), by(country_group) stat(mean)
-
-
-*------------------------------------------------------------------------------
-* 5.8 Table D2: does R&D drive concentration? Country-year panel, clustered by country
+* 5.7 Table D1, Part 3: does R&D drive concentration? Country-year panel, clustered by country
 *------------------------------------------------------------------------------
 preserve
 keep if reg_samp
@@ -797,7 +800,7 @@ restore
 
 
 *------------------------------------------------------------------------------
-* 5.9 Figure 4: effect of R&D at an HHI of 0.3, 0.6 and 0.9 (Table D1, Part 4)
+* 5.8 Figure 4: effect of R&D at an HHI of 0.3, 0.6 and 0.9 (Table D1, Part 5)
 *------------------------------------------------------------------------------
 
 use "$out/analysis.dta", clear

@@ -7,7 +7,7 @@ Code for the internship report on R&D and Tobin's Q in listed life science firms
 | File | What it does |
 |---|---|
 | `Do-file.do` | Builds the sample from Compustat Global and runs every table in the paper |
-| `figures.py` | Draws Figures 1 to 4 from the CSV files the do-file saves |
+| `figures.py` | Draws Figures 1 to 4 and the country figure of Table C2, Part 4, from the CSV files the do-file saves |
 | `fx_rates.csv` | ECB annual average exchange rates (units of each currency per euro), used to convert prices and assets to euros |
 
 ## Data
@@ -39,8 +39,8 @@ The do-file follows the order of the paper. A contents list and the main variabl
 | 1. Sample | A1, Part 1 (number of firms after each step) |
 | 2. Descriptive statistics | 1, A1 Part 2, A3, A4, Figure 1 |
 | 3. H1 | 2, B1, B2, B3, Figure 2 |
-| 4. H2 | 3, C1, C2, Figure 3 |
-| 5. H3 | 4, D1, D2, Figure 4 |
+| 4. H2 | 3, C1, C2, Figure 3 and the country figure (Table C2, Part 4) |
+| 5. H3 | 4, D1, Figure 4 |
 | 6. Robustness | E1, E2, E3 |
 | 7. Cluster bootstrap | the bootstrap p-values and intervals in Tables 2, 3, B1, B3, C1 and E3 |
 
